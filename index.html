@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>LUNCH — Interaktif (BMR + Export PDF Favorit)</title>
+<style>
+    /* ===== GLOBAL ===== */
+    :root{
+        --bg:#f5f7f9;
+        --card:#ffffff;
+        --muted:#6b7280;
+        --accent:#e0aaaa;
+        --accent-2:#aeb985b7;
+        --radius:14px;
+    }
+    *{box-sizing:border-box}
+    body{
+        margin:0;
+        font-family:Inter, "Segoe UI", Roboto, Arial, sans-serif;
+
+        background-image: url("https://i.pinimg.com/736x/57/69/9c/57699c9779c025caf950b7abbd5787cd.jpg");
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+
+        color:#1f2937;
+        -webkit-font-smoothing:antialiased;
+    }
+    header{
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        padding:20px;
+        background:var(--card);
+        border-bottom:1px solid #e6edf3;
+    }
+    header h1{margin:0;font-size:24px}
+    header p{margin:0;color:var(--muted);font-size:13px}
+
+    .btn{
+        background:var(--accent);
+        color:white;
+        border:none;
+        padding:9px 14px;
+        border-radius:999px;
+        cursor:pointer;
+        font-weight:600;
+    }
+
+    /* ===== LAYOUT ===== */
+    .container{
+        display:grid;
+        grid-template-columns:2fr 1fr;
+        gap:24px;
+        padding:22px;
+        max-width:1100px;
+        margin:18px auto;
+    }
+    @media (max-width:900px){
+        .container{grid-template-columns:1fr;padding:16px}
+    }
+
+    .card{
+        background:var(--card);
+        border-radius:var(--radius);
+        padding:16px;
+        box-shadow:0 6px 18px rgba(15,23,42,0.04);
+    }
+    .spaced{margin-bottom:14px}
+
+    input, select{
+        width:100%;
+        padding:10px 12px;
+        border-radius:10px;
+        border:1px solid #dde7ee;
+        font-size:14px;
+    }
+
+    /* FOOD LIST */
+    .food-list{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .food-item{
+        display:flex;gap:12px;
+        background:var(--accent-2);
+        border-radius:12px;padding:12px;align-items:flex-start;
+        transition:transform .15s ease, box-shadow .15s ease;
+    }
+    .food-item:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(15,23,42,0.06)}
+    .food-img{width:70px;height:70px;border-radius:10px;background:#fff;box-shadow:inset 0 0 6px rgba(0,0,0,0.04)}
+    .tags span{display:inline-block;background:#fff;padding:4px 8px;border-radius:999px;margin-right:6px;font-size:12px;border:1px solid #e6edf3}
+
+    .btn-small{padding:6px 8px;border-radius:8px;border:none;background:#fff;cursor:pointer;font-size:13px;margin-right:6px}
+
+    /* recommendations */
+    .rekom-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .rekom-item{background:#fff2e0;border-radius:10px;padding:10px}
+
+    /* sidebar */
+    aside .fav-item{display:flex;justify-content:space-between;align-items:center;background:var(--accent-2);padding:8px;border-radius:10px;margin-bottom:8px}
+
+    /* modal */
+    #modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.35)}
+    #modal .modal-card{width:360px;background:var(--card);padding:16px;border-radius:12px}
+    @media (max-width:480px){#modal .modal-card{width:92%}}
+
+    /* calculator results */
+    .result-box{background:#f8fafc;border-radius:10px;padding:10px;margin-top:10px;border:1px solid #e6eef6}
+
+    /* small helpers */
+    .muted{color:var(--muted);font-size:13px}
+    .flex{display:flex;gap:8px;align-items:center}
+    .space-between{display:flex;justify-content:space-between;align-items:center}
+    /* Header banner icon styles */
+    .banner-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        object-fit: cover;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+        transition: transform 0.35s ease, box-shadow 0.35s ease;
+        display: block;
+    }
+    .banner-icon:hover {
+        transform: scale(1.12) rotate(2deg);
+        box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <div style="display:flex; align-items:center; gap:12px;">
+        <img src="https://i.pinimg.com/736x/e9/32/7c/e9327c3d720a3f8f6c3c6e8a9b6b32c4.jpg" 
+             alt="icon"
+             style="width:42px; height:42px; border-radius:10px; object-fit:cover;">
+        
+        <div>
+            <h1 style="margin:0;">LUNCH</h1>
+            <p style="margin:0; color:var(--muted); font-size:13px;">SMAN 3 BANDUNG 2025</p>
+        </div>
+    </div>
+    <div class="flex">
+    <button id="exportPdfBtn" class="btn" title="Export daftar favorit ke PDF">
+        Export Favorit ke PDF
+    </button>
+
+    <!-- NEW BUTTON -->
+    <a href="https://www.canva.com/design/DAG5GEWP9RI/VbsCOcFpQ9wgJIss79vMdA/edit?utm_content=DAG5GEWP9RI&utm_campaign=designshare&utm_medium=link2&utm_source=sharebutton" 
+       target="_blank" 
+       class="btn"
+       style="background:#5b72b8; text-decoration:none;">
+        Zine
+    </a>
+</div>
+
+    </a>
+</div>
+
+</header>
+
+<div class="container">
+
+    <!-- LEFT: main -->
+    <main>
+        <!-- SEARCH / FILTER -->
+        <div class="card spaced">
+            <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:8px">
+                <div>
+                    <strong>Cari & Filter</strong>
+                    <div class="muted" style="margin-top:4px;font-size:13px">Cari nama, deskripsi, atau tag.</div>
+                </div>
+            </div>
+
+            <input id="search" placeholder="Cari makanan (contoh: gado-gado, sayur...)" />
+            <select id="tagFilter" style="margin-top:8px"></select>
+
+            <div id="foodList" class="food-list" style="margin-top:12px"></div>
+        </div>
+
+        <!-- RECOMMEND -->
+        <div class="card spaced">
+            <h3 style="margin:0 0 8px 0">Rekomendasi untukmu</h3>
+            <div id="rekomBox" class="rekom-grid"></div>
+        </div>
+
+        <!-- BMR CALCULATOR -->
+        <div class="card spaced">
+            <h3 style="margin:0 0 8px 0">Kalkulator Kebutuhan Kalori Harian (BMR)</h3>
+            <div class="muted" style="margin-bottom:8px">Gunakan rumus Mifflin–St Jeor. Isi data lalu tekan Hitung.</div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <div>
+                    <label class="muted">Usia (tahun)</label>
+                    <input id="age" type="number" min="1" placeholder="Contoh: 17">
+                </div>
+                <div>
+                    <label class="muted">Jenis Kelamin</label>
+                    <select id="gender">
+                        <option value="male">Laki-laki</option>
+                        <option value="female">Perempuan</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+                <div>
+                    <label class="muted">Tinggi (cm)</label>
+                    <input id="height" type="number" min="50" placeholder="Contoh: 165">
+                </div>
+                <div>
+                    <label class="muted">Berat (kg)</label>
+                    <input id="weight" type="number" min="20" placeholder="Contoh: 55">
+                </div>
+            </div>
+
+            <div style="margin-top:8px">
+                <label class="muted">Aktivitas</label>
+                <select id="activity">
+                    <option value="1.2">Sangat ringan (tidak aktif)</option>
+                    <option value="1.375">Ringan (latihan ringan 1-3x/minggu)</option>
+                    <option value="1.55">Sedang (latihan 3-5x/minggu)</option>
+                    <option value="1.725">Berat (latihan 6-7x/minggu)</option>
+                    <option value="1.9">Sangat berat (pekerjaan fisik/olahragawan)</option>
+                </select>
+            </div>
+
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+                <button id="calcBtn" class="btn">Hitung Kebutuhan</button>
+                <button id="saveCalc" class="btn" style="background:#4b5563">Simpan Hasil</button>
+                <button id="clearCalc" class="btn" style="background:#e5e7eb;color:#111">Reset</button>
+            </div>
+
+            <div id="calcResult" class="result-box" style="display:none;margin-top:12px"></div>
+        </div>
+
+    </main>
+
+    <!-- RIGHT: sidebar -->
+    <aside>
+        <!-- FAVORITES -->
+        <div class="card spaced">
+            <div class="space-between">
+                <div>
+                    <h3 style="margin:0">Favorit</h3>
+                    <div class="muted" style="margin-top:6px">Makanan yang kamu simpan (tersimpan di browser).</div>
+                </div>
+                <div>
+                    <button id="clearFavBtn" class="btn" style="background:#ef4444">Hapus Semua</button>
+                </div>`
+            </div>
+
+            <div id="favList" style="margin-top:12px"></div>
+        </div>
+
+        <!-- TO-DO LIST -->
+        <div class="card spaced">
+            <h3 style="margin:0">To-Do List</h3>
+            <div class="muted" style="margin-top:6px">Checklist harian kamu.</div>
+
+            <div id="todoList" style="margin-top:12px"></div>
+
+            <div style="display:flex;gap:6px;margin-top:10px">
+                <input id="todoInput" placeholder="Tambah tugas..." style="flex:1">
+                <button class="btn" style="padding:6px 10px" onclick="addTodo()">+</button>
+            </div>
+
+            <button class="btn" style="background:#5b8672;margin-top:10px" onclick="clearTodo()">
+                Hapus Semua
+            </button>
+        </div>
+
+        <!-- TIPS -->
+        <div class="card">
+            <h3 style="margin:0">Tips</h3>
+            <ul style="margin-top:8px;padding-left:18px">
+                <li>Tambah porsi sayur setiap makan.</li>
+                <li>Pilih buah lokal sebagai camilan.</li>
+                <li>Minum air putih secara berkala.</li>
+            </ul>
+        </div>
+    </aside>
+
+</div>
+
+<!-- Modal detail -->
+<div id="modal">
+    <div class="modal-card card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3 id="modal-title" style="margin:0"></h3>
+            <button onclick="closeModal()" class="btn" style="background:#e6eef6;color:#111">Tutup</button>
+        </div>
+        <div id="modal-body" style="margin-top:10px"></div>
+    </div>
+</div>
+
+<script>
+/* ============================
+   DATABASE (FOOD_DB)
+   ============================ */
+const FOOD_DB = [
+    { id:1, name:"Nasi Merah Ayam Bakar", category:"Pangan Pokok", tags:["protein","serat","rendah-gula"], calories:520, desc:"Nasi merah, ayam bakar, sayur lalapan, sambal jeruk.", image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSNbAXkuMmsxh04HCugMB_oiymwVUyVr-u9MA&s' },
+    { id:7, name:"Gado-Gado Sekolah", image: 'https://timesindonesia.co.id/_next/image?url=https%3A%2F%2Fcdn-1.timesmedia.co.id%2Fimages%2F2025%2F10%2F10%2FA-plate-of-gado-gado-tempts-the-taste-buds.jpg&w=750&q=70', category:"Sayur", tags:["protein nabati","sayur"], calories:420, desc:"Sayuran rebus, lontong, tempe, tahu, disiram bumbu kacang." },
+    { id:12, name:"Bento Tempe Pedas", image: 'https://img-global.cpcdn.com/recipes/685fe69c388c4da2/300x426cq80/bento-box-nasi-tumis-bayam-nugget-tempe-telur-dadar-gulung-korea-foto-resep-utama.webp', category:"Olahan", tags:["tempe","pedas"], calories:510, desc:"Tempe pedas, sayur, nasi, dan lauk pelengkap." },
+    { id:4, name:"Sup Ayam Sehat", image: 'https://www.ajinomoto.co.id/image/original/visit/2021/09/01/images/aji-banner-resepdetail-supayamsegar-920x517._05025d2f3edf72422e5e23910a36bb85.png', category:"Sup", tags:["ayam","sehat","kuah"], calories:180, desc:"Sup ayam hangat dengan sayuran segar." },
+    { id:5, name:"Salad Buah Nusantara", image: 'https://cakrawalanews.co/wp-content/uploads/2024/06/salad-buah.jpeg.webp', category:"Salad", tags:["buah","segar","dessert"], calories:250, desc:"Campuran buah segar dengan saus yogurt manis." }
+];
+
+/* ============================
+   STATE (localStorage)
+   ============================ */
+let favorites = JSON.parse(localStorage.getItem("fav") || "[]");
+const foodList = document.getElementById("foodList");
+const favList = document.getElementById("favList");
+const rekomBox = document.getElementById("rekomBox");
+const searchInput = document.getElementById("search");
+const tagFilter = document.getElementById("tagFilter");
+
+/* ----- populate tagFilter ----- */
+const tags = ["all", ...new Set(FOOD_DB.flatMap(f => f.tags))];
+tags.forEach(t => {
+    const opt = document.createElement("option");
+    opt.value = t;
+    opt.textContent = t;
+    tagFilter.appendChild(opt);
+});
+
+/* ============================
+   RENDER FUNCTIONS
+   ============================ */
+function renderFoods() {
+    const q = searchInput.value.trim().toLowerCase();
+    const activeTag = tagFilter.value;
+    foodList.innerHTML = "";
+
+    const results = FOOD_DB.filter(f => {
+        if (activeTag !== "all" && !f.tags.includes(activeTag)) return false;
+        if (!q) return true;
+        return (f.name + " " + f.desc + " " + f.tags.join(" ")).toLowerCase().includes(q);
+    });
+
+    if (results.length === 0) {
+        foodList.innerHTML = `<div style="grid-column:1/-1;color:var(--muted)">Tidak ditemukan hasil.</div>`;
+        return;
+    }
+
+    results.forEach(f => {
+        const node = document.createElement("div");
+        node.className = "food-item";
+        const imgHtml = f.image ?
+            `<div class="food-img" style="background-image: url('${f.image}'); background-size: cover; background-position: center;"></div>` :
+            `<div class="food-img" aria-hidden="true"></div>`;
+        node.innerHTML = `
+            ${imgHtml}
+            <div>
+                <strong>${f.name}</strong>
+                <div class="muted" style="font-size:13px;margin-top:4px">${f.calories} kkal • ${f.category}</div>
+                <div style="margin-top:6px;font-size:14px">${f.desc}</div>
+                <div class="tags" style="margin-top:8px">${f.tags.map(t=>`<span>${t}</span>`).join("")}</div>
+                <div style="margin-top:8px">
+                    <button class="btn-small" onclick="openDetail(${f.id})">Detail</button>
+                    <button class="btn-small btn-save" onclick="toggleFav(${f.id})">${favorites.includes(f.id) ? 'Hapus' : 'Simpan'}</button>
+                </div>
+            </div>
+        `;
+        foodList.appendChild(node);
+    });
+}
+
+function renderFav(){
+    favList.innerHTML = "";
+    if (favorites.length === 0) {
+        favList.innerHTML = `<div class="muted">Belum ada favorit.</div>`;
+        return;
+    }
+    favorites.forEach(id => {
+        const f = FOOD_DB.find(x=>x.id===id);
+        const el = document.createElement("div");
+        el.className = "fav-item";
+        el.innerHTML = `<div style="font-size:14px">${f.name}</div>
+                        <div>
+                            <button class="btn-small" onclick="openDetail(${f.id})">Detail</button>
+                            <button class="btn-small" onclick="toggleFav(${f.id})">Hapus</button>
+                        </div>`;
+        favList.appendChild(el);
+    });
+}
+
+function renderRekom(){
+    rekomBox.innerHTML = "";
+    FOOD_DB.slice(0,3).forEach(f => {
+        const d = document.createElement("div");
+        d.className = "rekom-item";
+        d.innerHTML = `<div style="font-weight:600">${f.name}</div><div class="muted" style="margin-top:6px">${f.calories} kkal</div>`;
+        rekomBox.appendChild(d);
+    });
+}
+
+/* ============================
+   FAVORIT HANDLER
+   ============================ */
+function toggleFav(id){
+    if (favorites.includes(id)) {
+        favorites = favorites.filter(x=>x!==id);
+    } else {
+        favorites.push(id);
+    }
+    localStorage.setItem("fav", JSON.stringify(favorites));
+    renderFav();
+    renderFoods();
+}
+
+/* ============================
+   MODAL DETAIL
+   ============================ */
+const modal = document.getElementById("modal");
+function openDetail(id){
+    const f = FOOD_DB.find(x=>x.id===id);
+    document.getElementById("modal-title").textContent = f.name;
+    document.getElementById("modal-body").innerHTML = `
+        <div class="muted">${f.calories} kkal • ${f.category}</div>
+        <p style="margin-top:8px">${f.desc}</p>
+        <div style="margin-top:8px"><strong>Tags:</strong> ${f.tags.join(", ")}</div>
+        <div style="margin-top:12px">
+            <button class="btn-small" onclick="toggleFav(${f.id})">${favorites.includes(f.id) ? 'Hapus Favorit' : 'Simpan Favorit'}</button>
+            <button class="btn-small" onclick="closeModal()">Tutup</button>
+        </div>
+    `;
+    modal.style.display = "flex";
+}
+function closeModal(){ modal.style.display = "none"; }
+
+/* ============================
+   BMR CALCULATOR (Mifflin–St Jeor)
+   ============================ */
+const ageInput = document.getElementById("age");
+const heightInput = document.getElementById("height");
+const weightInput = document.getElementById("weight");
+const genderInput = document.getElementById("gender");
+const activityInput = document.getElementById("activity");
+const calcBtn = document.getElementById("calcBtn");
+const calcResult = document.getElementById("calcResult");
+const saveCalcBtn = document.getElementById("saveCalc");
+const clearCalcBtn = document.getElementById("clearCalc");
+
+function calculateBMR(age, height, weight, gender, activityMultiplier){
+    // Mifflin–St Jeor
+    // male: 10*w + 6.25*h - 5*age + 5
+    // female: 10*w + 6.25*h - 5*age - 161
+    let bmr = 10 * weight + 6.25 * height - 5 * age + (gender === 'male' ? 5 : -161);
+    let need = Math.round(bmr * activityMultiplier);
+    return { bmr: Math.round(bmr), need };
+}
+
+function macroSplit(kcal){
+    // rekomendasi umum: 50% karbo, 20% protein, 30% lemak (bisa disesuaikan)
+    const carbsKcal = Math.round(kcal * 0.5);
+    const proteinKcal = Math.round(kcal * 0.2);
+    const fatKcal = Math.round(kcal * 0.3);
+    // konversi ke gram (karbo/protein: 4 kcal/g, lemak: 9 kcal/g)
+    return {
+        carbs: { kcal: carbsKcal, gram: Math.round(carbsKcal/4) },
+        protein: { kcal: proteinKcal, gram: Math.round(proteinKcal/4) },
+        fat: { kcal: fatKcal, gram: Math.round(fatKcal/9) }
+    };
+}
+
+calcBtn.addEventListener("click", () => {
+    const age = parseFloat(ageInput.value);
+    const height = parseFloat(heightInput.value);
+    const weight = parseFloat(weightInput.value);
+    const gender = genderInput.value;
+    const activity = parseFloat(activityInput.value);
+
+    if (!age || !height || !weight || !gender) {
+        alert("Mohon isi semua field (usia, tinggi, berat, jenis kelamin).");
+        return;
+    }
+
+    const { bmr, need } = calculateBMR(age, height, weight, gender, activity);
+    const macros = macroSplit(need);
+
+    calcResult.style.display = "block";
+    calcResult.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+                <div style="font-weight:700;font-size:16px">${need} kkal/hari</div>
+                <div class="muted">Kebutuhan total berdasarkan BMR (${bmr} kkal) x aktivitas</div>
+            </div>
+            <div class="muted" style="text-align:right;font-size:13px">
+                Aktivitas: ${activityInput.options[activityInput.selectedIndex].text}
+            </div>
+        </div>
+
+        <div style="margin-top:10px">
+            <strong>Rekomendasi makronutrien</strong>
+            <div style="margin-top:6px">
+                Karbohidrat: ${macros.carbs.gram} g (${macros.carbs.kcal} kkal) <br>
+                Protein: ${macros.protein.gram} g (${macros.protein.kcal} kkal) <br>
+                Lemak: ${macros.fat.gram} g (${macros.fat.kcal} kkal)
+            </div>
+        </div>
+
+        <div style="margin-top:10px;font-size:13px" class="muted">
+            Catatan: Ini adalah estimasi menggunakan rumus standar. Untuk rekomendasi personal (kondisi medis, atlet, dsb.) konsultasikan dengan ahli gizi.
+        </div>
+    `;
+});
+
+// Save & Reset
+saveCalcBtn.addEventListener("click", () => {
+    const age = ageInput.value, h = heightInput.value, w = weightInput.value;
+    const g = genderInput.value, a = activityInput.value;
+    if (!age || !h || !w) { alert("Isi dulu data untuk disimpan."); return; }
+    const saved = { age, height: h, weight: w, gender: g, activity: a, date: new Date().toISOString() };
+    localStorage.setItem("bmr_saved", JSON.stringify(saved));
+    alert("Hasil kalkulator disimpan di browser (localStorage).");
+});
+clearCalcBtn.addEventListener("click", () => {
+    ageInput.value = ""; heightInput.value = ""; weightInput.value = "";
+    calcResult.style.display = "none";
+    genderInput.value = "male"; activityInput.value = "1.2";
+});
+
+/* ============================
+   EXPORT FAVORITES TO PDF (via new window + print)
+   ============================ */
+const exportBtn = document.getElementById("exportPdfBtn");
+exportBtn.addEventListener("click", exportFavoritesAsPDF);
+
+function exportFavoritesAsPDF(){
+    const fav = JSON.parse(localStorage.getItem("fav") || "[]");
+    const items = fav.map(id => FOOD_DB.find(x=>x.id===id)).filter(Boolean);
+    const dateStr = new Date().toLocaleString();
+
+    // Build printable HTML
+    const html = `
+    <html>
+    <head>
+        <title>Favorit - LUNCH</title>
+        <style>
+            body{font-family:Arial,Helvetica,sans-serif;padding:20px;color:#111}
+            h1{margin-bottom:0}
+            .meta{color:#555;margin-bottom:18px}
+            .item{padding:10px;border-radius:8px;margin-bottom:10px;border:1px solid #eee}
+            .muted{color:#666;font-size:13px}
+        </style>
+    </head>
+    <body>
+        <h1>Daftar Favorit — LUNCH</h1>
+        <div class="meta">Tanggal: ${dateStr}</div>
+        ${items.length === 0 ? '<div class="muted">Belum ada favorit.</div>' : items.map(i=>`
+            <div class="item">
+                <div style="font-weight:700">${i.name} — <span class="muted">${i.calories} kkal</span></div>
+                <div style="margin-top:6px">${i.desc}</div>
+                <div style="margin-top:8px" class="muted">Tags: ${i.tags.join(", ")}</div>
+            </div>
+        `).join('')}
+        <div style="margin-top:20px" class="muted">Generated by LUNCH</div>
+    </body>
+    </html>
+    `;
+
+    const w = window.open("", "_blank");
+    if (!w) {
+        alert("Tidak dapat membuka jendela baru (popup diblok). Izinkan popup untuk situs ini atau gunakan fitur Print pada browser.");
+        return;
+    }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+
+    // wait a tick to render, then trigger print
+    setTimeout(() => {
+        w.focus();
+        w.print();
+        // optionally close window after printing (commented for user control)
+        // w.close();
+    }, 500);
+}
+
+/* ============================
+   OTHER CONTROLS
+   ============================ */
+document.getElementById("clearFavBtn").addEventListener("click", ()=>{
+    if (!confirm("Hapus semua favorit?")) return;
+    favorites = [];
+    localStorage.setItem("fav", JSON.stringify(favorites));
+    renderFav();
+    renderFoods();
+});
+
+/* ============================
+   TO-DO LIST (sidebar)
+   ============================ */
+const TODO_KEY = 'todo_items_v1';
+let todos = JSON.parse(localStorage.getItem(TODO_KEY) || '[]');
+const todoListEl = document.getElementById('todoList');
+const todoInputEl = document.getElementById('todoInput');
+
+function saveTodos(){
+    localStorage.setItem(TODO_KEY, JSON.stringify(todos));
+}
+
+function renderTodoList(){
+    if (!todoListEl) return;
+    todoListEl.innerHTML = '';
+    if (todos.length === 0) {
+        todoListEl.innerHTML = '<div class="muted">Belum ada tugas.</div>';
+        return;
+    }
+    todos.forEach((t, i) => {
+        const row = document.createElement('div');
+        row.style.display = 'flex';
+        row.style.justifyContent = 'space-between';
+        row.style.alignItems = 'center';
+        row.style.marginBottom = '8px';
+
+        const left = document.createElement('label');
+        left.style.display = 'flex';
+        left.style.alignItems = 'center';
+        left.style.gap = '8px';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!t.done;
+        cb.addEventListener('change', () => { toggleTodo(i); });
+
+        const txt = document.createElement('span');
+        txt.textContent = t.text;
+        txt.style.textDecoration = t.done ? 'line-through' : 'none';
+
+        left.appendChild(cb);
+        left.appendChild(txt);
+
+        const right = document.createElement('div');
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn-small';
+        delBtn.textContent = 'Hapus';
+        delBtn.addEventListener('click', () => { removeTodo(i); });
+        right.appendChild(delBtn);
+
+        row.appendChild(left);
+        row.appendChild(right);
+        todoListEl.appendChild(row);
+    });
+}
+
+function addTodo(){
+    const v = (todoInputEl && todoInputEl.value || '').trim();
+    if (!v) return;
+    todos.push({ text: v, done: false, created: new Date().toISOString() });
+    saveTodos();
+    if (todoInputEl) todoInputEl.value = '';
+    renderTodoList();
+}
+
+function toggleTodo(i){
+    if (!todos[i]) return;
+    todos[i].done = !todos[i].done;
+    saveTodos();
+    renderTodoList();
+}
+
+function removeTodo(i){
+    todos.splice(i,1);
+    saveTodos();
+    renderTodoList();
+}
+
+function clearTodo(){
+    if (!confirm('Hapus semua tugas?')) return;
+    todos = [];
+    saveTodos();
+    renderTodoList();
+}
+
+if (todoInputEl) {
+    todoInputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') addTodo(); });
+}
+
+renderTodoList();
+
+searchInput.addEventListener("input", renderFoods);
+tagFilter.addEventListener("change", renderFoods);
+
+/* ============================
+   INIT RENDER
+   ============================ */
+renderFoods();
+renderFav();
+renderRekom();
+
+/* load saved bmr if any */
+(function loadSavedBMR(){
+    const saved = JSON.parse(localStorage.getItem("bmr_saved") || "null");
+    if (saved){
+        ageInput.value = saved.age;
+        heightInput.value = saved.height;
+        weightInput.value = saved.weight;
+        genderInput.value = saved.gender;
+        activityInput.value = saved.activity;
+        // auto-calc
+        calcBtn.click();
+    }
+})();
+</script>
+
+</body>
+</html>
